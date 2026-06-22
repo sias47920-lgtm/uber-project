@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uber Commute Pass — Concept Prototype</title>
+</head>
+<body style="margin:0;background:#FFFFFF;">
+<div id="ucp-root">
+<style>
+  #ucp-root {
+    --navy: #21295C;
+    --navy-deep: #161B40;
+    --teal: #1C7293;
+    --coral: #E76F51;
+    --ink: #14171A;
+    --grey: #6B7280;
+    --grey-light: #9AA1AC;
+    --bg-app: #F4F5F7;
+    --line: #E6E8EC;
+    --white: #FFFFFF;
+    --green: #1E8E5A;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 12px 36px;
+    box-sizing: border-box;
+  }
+  #ucp-root * { box-sizing: border-box; }
+  .ucp-kicker {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .ucp-heading {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--navy);
+    margin: 0 0 4px;
+    text-align: center;
+    letter-spacing: -0.01em;
+  }
+  .ucp-sub {
+    font-size: 13px;
+    color: var(--grey);
+    text-align: center;
+    margin-bottom: 22px;
+    max-width: 420px;
+    font-style: italic;
+  }
+  /* ---- Stepper ---- */
+  .ucp-stepper {
+    display: flex;
+    gap: 6px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 26px;
+    box-shadow: 0 2px 10px rgba(20,23,26,0.05);
+  }
+  .ucp-step-btn {
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--grey);
+    padding: 9px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all .18s ease;
+    white-space: nowrap;
+  }
+  .ucp-step-btn .num {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--line);
+    color: var(--grey);
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    margin-right: 6px;
+  }
+  .ucp-step-btn.active {
+    background: var(--navy);
+    color: var(--white);
+  }
+  .ucp-step-btn.active .num { background: var(--coral); color: var(--white); }
+  /* ---- Phone frame ---- */
+  .ucp-phone-wrap { position: relative; }
+  .ucp-phone {
+    width: 336px;
+    height: 686px;
+    background: var(--white);
+    border-radius: 42px;
+    border: 10px solid var(--navy-deep);
+    box-shadow: 0 24px 60px rgba(20,23,26,0.28), 0 4px 14px rgba(20,23,26,0.12);
+    position: relative;
+    overflow: hidden;
+  }
+  .ucp-notch {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 130px; height: 22px;
+    background: var(--navy-deep);
+    border-radius: 0 0 16px 16px;
+    z-index: 30;
+  }
+  .ucp-screen {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: var(--bg-app);
+    overflow-y: auto;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .22s ease;
+  }
+  .ucp-screen.active { opacity: 1; visibility: visible; }
+  .ucp-statusbar {
+    height: 30px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px 0 26px;
+    font-size: 11px; font-weight: 700; color: var(--ink);
+    background: var(--bg-app);
+  }
+  .ucp-statusbar .right-icons { display:flex; gap:5px; align-items:center; }
+  /* generic UI bits */
+  .ucp-card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(20,23,26,0.06);
+    border: 1px solid var(--line);
+  }
+  .ucp-pill {
+    display:inline-flex; align-items:center;
+    background: var(--line);
+    color: var(--grey);
+    font-size: 10.5px; font-weight: 700;
+    padding: 4px 9px; border-radius: 999px;
+  }
+  .ucp-btn-primary {
+    background: var(--navy);
+    color: var(--white);
+    border: none;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 13px;
+    border-radius: 12px;
+    width: 100%;
+    cursor: pointer;
+  }
+  .ucp-btn-ghost {
+    background: transparent;
+    color: var(--navy);
+    border: 1.5px solid var(--navy);
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 11px;
+    border-radius: 12px;
+    width: 100%;
+    cursor: pointer;
+  }
+  /* clock / window-ring signature motif */
+  .ucp-ring-wrap { position: relative; width: 58px; flex-shrink: 0; display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .ucp-ring-wrap svg { width: 58px; height: 58px; transform: rotate(-90deg); display:block; }
+  .ucp-ring-bg { fill: none; stroke: var(--line); stroke-width: 5; }
+  .ucp-ring-fg { fill: none; stroke: var(--coral); stroke-width: 5; stroke-linecap: round; }
+  .ucp-ring-cap {
+    font-size: 9.5px; font-weight: 800; color: var(--navy); text-align:center; line-height:1.2;
+    white-space: nowrap;
+  }
+  .ucp-ring-wrap.on-dark .ucp-ring-cap { color: #fff; }
+  .ucp-ring-wrap.small { width: 46px; }
+  .ucp-ring-wrap.small svg { width: 46px; height: 46px; }
+  /* ===== SCREEN 1: HOME ===== */
+  .home-pad { padding: 14px 18px 90px; }
+  .home-greet { font-size: 19px; font-weight: 800; color: var(--ink); margin: 4px 0 14px; }
+  .home-search {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--white); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px 14px; margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(20,23,26,0.05);
+  }
+  .home-search .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); flex-shrink:0; }
+  .home-search span { color: var(--grey); font-size: 13.5px; }
+  .promo-card {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+    border-radius: 18px;
+    padding: 18px;
+    color: var(--white);
+    margin-bottom: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .promo-card::after {
+    content: "";
+    position: absolute; right: -30px; top: -30px;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .promo-top { display:flex; justify-content: space-between; align-items:flex-start; margin-bottom: 12px; position:relative; z-index:2;}
+  .promo-badge { background: rgba(231,111,81,0.22); color: var(--coral); font-size: 10px; font-weight: 800; letter-spacing:.06em; padding: 4px 9px; border-radius: 999px; }
+  .promo-title { font-size: 16.5px; font-weight: 800; margin: 9px 0 4px; position:relative; z-index:2; }
+  .promo-desc { font-size: 12px; color: #C9D2E8; margin-bottom: 14px; line-height:1.4; position:relative; z-index:2; }
+  .promo-row { display:flex; align-items:center; gap:12px; position:relative; z-index:2; }
+  .promo-cta {
+    background: var(--coral); color: var(--white); border:none; font-family:inherit;
+    font-weight: 800; font-size: 13px; padding: 11px 16px; border-radius: 10px; cursor:pointer; flex:1;
+  }
+  .home-section-title { font-size: 13px; font-weight: 800; color: var(--grey); text-transform: uppercase; letter-spacing: .05em; margin: 4px 0 10px; }
+  .ride-row { display:flex; align-items:center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); opacity: .55; }
+  .ride-row:last-child { border-bottom: none; }
+  .ride-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--line); display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .ride-name { font-size: 13.5px; font-weight: 700; }
+  .ride-sub { font-size: 11px; color: var(--grey); }
+  .ride-price { margin-left: auto; font-size: 13px; font-weight: 700; }
+  /* ===== SCREEN 2: SETUP ===== */
+  .setup-pad { padding: 0 18px 90px; }
+  .setup-header {
+    background: var(--navy); color: var(--white); margin: 0 -18px 18px; padding: 16px 18px 20px;
+    border-radius: 0 0 22px 22px;
+  }
+  .setup-header h3 { margin: 6px 0 4px; font-size: 18px; font-weight: 800; }
+  .setup-header p { margin: 0; font-size: 12px; color: #C9D2E8; }
+  .setup-back { font-size: 12px; color: var(--coral); font-weight:700; }
+  .field-label { font-size: 11.5px; font-weight: 800; color: var(--navy); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 7px; }
+  .field-input { display:flex; align-items:center; gap:10px; background: var(--white); border:1px solid var(--line); border-radius: 12px; padding: 12px 13px; font-size: 13.5px; }
+  .field-input .pin { color: var(--coral); }
+  .field-input.office .pin { color: var(--teal); }
+  .day-row { display:flex; gap: 7px; margin-top: 4px; }
+  .day-chip {
+    flex:1; text-align:center; padding: 9px 0; border-radius: 10px; font-size: 12px; font-weight: 800;
+    background: var(--navy); color: var(--white);
+  }
+  .day-chip.off { background: var(--line); color: var(--grey-light); }
+  .window-card { display:flex; align-items:center; gap: 14px; background: var(--white); border:1px solid var(--line); border-radius:14px; padding: 14px; margin-top: 4px; }
+  .window-text .t1 { font-size: 14.5px; font-weight: 800; color: var(--ink); }
+  .window-text .t2 { font-size: 11.5px; color: var(--grey); margin-top:2px; }
+  .price-strip { display:flex; justify-content:space-between; align-items:center; margin: 18px 0 14px; padding: 13px 14px; background:#EFF6F2; border-radius: 12px; }
+  .price-strip .lbl { font-size: 12px; color: var(--green); font-weight: 700; }
+  .price-strip .amt { font-size: 17px; font-weight: 800; color: var(--green); }
+  /* ===== SCREEN 3: DASHBOARD ===== */
+  .dash-pad { padding: 14px 18px 90px; }
+  .dash-top-row { display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; }
+  .dash-title { font-size: 17px; font-weight: 800; }
+  .status-card {
+    background: var(--white); border-radius: 18px; padding: 16px; margin-bottom: 14px;
+    border: 1px solid var(--line); box-shadow: 0 1px 3px rgba(20,23,26,0.05);
+  }
+  .status-top { display:flex; align-items:center; gap: 14px; margin-bottom: 14px; }
+  .status-eta { font-size: 20px; font-weight: 800; color: var(--navy); }
+  .status-eta-sub { font-size: 11.5px; color: var(--grey); margin-top:1px; }
+  .map-strip {
+    height: 86px; border-radius: 12px;
+    background: repeating-linear-gradient(135deg, #EDEFF3 0 10px, #E4E7ED 10px 20px);
+    position: relative; margin-bottom: 14px; overflow:hidden;
+  }
+  .map-route { position:absolute; left:14%; top:50%; right:14%; height:3px; background: var(--coral); border-radius: 2px; }
+  .map-route::before, .map-route::after { content:""; position:absolute; width:10px; height:10px; border-radius:50%; top:-3.5px; }
+  .map-route::before { left:-4px; background: var(--navy); }
+  .map-route::after { right:-4px; background: var(--teal); }
+  .driver-row { display:flex; align-items:center; gap: 11px; padding-top: 4px; }
+  .driver-avatar { width: 40px; height:40px; border-radius:50%; background: var(--teal); color:var(--white); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; }
+  .driver-name { font-size: 13.5px; font-weight: 700; }
+  .driver-car { font-size: 11px; color: var(--grey); }
+  .driver-rating { margin-left:auto; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .dash-actions { display:flex; gap: 10px; margin-bottom: 16px; }
+  .week-card { background: var(--white); border-radius: 16px; padding: 14px; border:1px solid var(--line); margin-bottom: 14px; }
+  .week-title { font-size: 11.5px; font-weight: 800; color: var(--grey); text-transform:uppercase; letter-spacing:.04em; margin-bottom: 10px; }
+  .week-row { display:flex; justify-content: space-between; }
+  .week-day { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .week-day .lab { font-size: 10.5px; color: var(--grey); font-weight:700; }
+  .week-dot { width: 26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .week-dot.done { background: var(--green); color: var(--white); }
+  .week-dot.today { background: var(--coral); color: var(--white); }
+  .week-dot.pending { background: var(--line); color: var(--grey-light); }
+  .guarantee-strip { display:flex; gap:10px; align-items:flex-start; background:#FBEFE9; border-radius: 12px; padding: 12px 13px; }
+  .guarantee-strip .gtext { font-size: 11px; color: #8A4A33; line-height:1.4; }
+  .guarantee-strip .gtext b { color: var(--coral); }
+  /* ===== SCREEN 4: RESCHEDULE ===== */
+  .resched-pad { padding: 0 18px 90px; }
+  .resched-current { display:flex; align-items:center; gap:14px; background: var(--white); border:1px solid var(--line); border-radius:14px; padding:14px; margin: 16px 0; }
+  .resched-current .lbl { font-size: 10.5px; font-weight:800; color: var(--grey); text-transform:uppercase; letter-spacing:.04em; }
+  .resched-current .val { font-size: 14.5px; font-weight: 800; color: var(--navy); margin-top:2px; }
+  .slot-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 6px 0 16px; }
+  .slot {
+    text-align:center; padding: 12px 0; border-radius: 11px; font-size: 13px; font-weight: 700;
+    border: 1.5px solid var(--line); color: var(--ink); background: var(--white);
+  }
+  .slot.sel { border-color: var(--coral); background: #FBEFE9; color: var(--coral); }
+  .slot.locked { color: var(--grey-light); background: #F6F6F8; border-color: var(--line); }
+  .notice-box { background: #EFF6F2; border-radius: 12px; padding: 12px 13px; margin-bottom: 14px; display:flex; gap:10px; }
+  .notice-box .ntext { font-size: 11.5px; color: var(--green); line-height: 1.4; }
+  /* tab bar */
+  .ucp-tabbar {
+    position:absolute; bottom:0; left:0; width:100%; height:64px;
+    background: var(--white); border-top: 1px solid var(--line);
+    display:flex; align-items:center; justify-content: space-around; z-index: 20;
+  }
+  .ucp-tab { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:9.5px; color: var(--grey-light); font-weight:700; }
+  .ucp-tab.on { color: var(--navy); }
+  .ucp-tab .dotix { width:5px; height:5px; border-radius:50%; background: currentColor; }
+  .ucp-caption { margin-top: 18px; font-size: 11.5px; color: var(--grey-light); text-align:center; max-width: 360px; }
+</style>
+  <div class="ucp-kicker">Concept Prototype — MBA Portfolio</div>
+  <div class="ucp-heading">Uber Commute Pass</div>
+  <div class="ucp-sub">Not an official Uber product — a personal design concept illustrating how the feature proposed in this case study could work inside the existing Uber app.</div>
+  <div class="ucp-stepper" id="ucpStepper"></div>
+  <div class="ucp-phone-wrap">
+    <div class="ucp-phone">
+      <div class="ucp-notch"></div>
+      <!-- SCREEN 1: HOME -->
+      <div class="ucp-screen active" data-screen="0">
+        <div class="ucp-statusbar"><span>9:14</span><div class="right-icons">●●●</div></div>
+        <div class="home-pad">
+          <div class="home-greet">Good morning, Rahul</div>
+          <div class="home-search"><div class="dot"></div><span>Where to?</span></div>
+          <div class="promo-card">
+            <div class="promo-top">
+              <span class="promo-badge">YOUR COMMUTE PASS</span>
+              <div class="ucp-ring-wrap on-dark">
+                <svg viewBox="0 0 58 58"><circle class="ucp-ring-bg" cx="29" cy="29" r="24"/><circle class="ucp-ring-fg" cx="29" cy="29" r="24" stroke-dasharray="151" stroke-dashoffset="38"/></svg>
+                <div class="ucp-ring-cap">8:00–8:15</div>
+              </div>
+            </div>
+            <div class="promo-title">Reserved ride window today</div>
+            <div class="promo-desc">Home → DLF Cyber City, Gurgaon. Same driver pool, same route, every weekday.</div>
+            <div class="promo-row">
+              <button class="promo-cta" onclick="ucpGoto(2)">Activate today's ride</button>
+            </div>
+          </div>
+          <div class="home-section-title">Other ways to ride</div>
+          <div class="ride-row"><div class="ride-icon">🚗</div><div><div class="ride-name">UberGo</div><div class="ride-sub">Surge active · 1.8x</div></div><div class="ride-price">₹312</div></div>
+          <div class="ride-row"><div class="ride-icon">🚕</div><div><div class="ride-name">Premier</div><div class="ride-sub">5 min away</div></div><div class="ride-price">₹468</div></div>
+        </div>
+      </div>
+      <!-- SCREEN 2: SETUP -->
+      <div class="ucp-screen" data-screen="1">
+        <div class="ucp-statusbar"><span>9:14</span><div class="right-icons">●●●</div></div>
+        <div class="setup-pad">
+          <div class="setup-header">
+            <div class="setup-back" onclick="ucpGoto(0)">← Back</div>
+            <h3>Set up your Commute Pass</h3>
+            <p>One route, one window, every weekday.</p>
+          </div>
+          <div class="field-label">Pickup (home)</div>
+          <div class="field-input"><span class="pin">●</span><span>Sector 49, Sushant Lok II, Gurgaon</span></div>
+          <div class="field-label">Drop (office)</div>
+          <div class="field-input office"><span class="pin">■</span><span>DLF Cyber City, Gurgaon</span></div>
+          <div class="field-label">Commute days</div>
+          <div class="day-row">
+            <div class="day-chip">M</div><div class="day-chip">T</div><div class="day-chip">W</div>
+            <div class="day-chip">T</div><div class="day-chip">F</div><div class="day-chip off">S</div><div class="day-chip off">S</div>
+          </div>
+          <div class="field-label">Reserved morning window</div>
+          <div class="window-card">
+            <div class="ucp-ring-wrap small">
+              <svg viewBox="0 0 58 58"><circle class="ucp-ring-bg" cx="29" cy="29" r="24"/><circle class="ucp-ring-fg" cx="29" cy="29" r="24" stroke-dasharray="151" stroke-dashoffset="38"/></svg>
+            </div>
+            <div class="window-text"><div class="t1">8:00 – 8:15 AM</div><div class="t2">Pickup guaranteed within this window</div></div>
+          </div>
+          <div class="price-strip">
+            <span class="lbl">Estimated monthly pass</span>
+            <span class="amt">₹6,490</span>
+          </div>
+          <button class="ucp-btn-primary" onclick="ucpGoto(2)">Confirm & subscribe</button>
+        </div>
+      </div>
+      <!-- SCREEN 3: DASHBOARD -->
+      <div class="ucp-screen" data-screen="2">
+        <div class="ucp-statusbar"><span>8:02</span><div class="right-icons">●●●</div></div>
+        <div class="dash-pad">
+          <div class="dash-top-row"><div class="dash-title">Today's Commute Pass ride</div><span class="ucp-pill">ACTIVE</span></div>
+          <div class="status-card">
+            <div class="status-top">
+              <div class="ucp-ring-wrap">
+                <svg viewBox="0 0 58 58"><circle class="ucp-ring-bg" cx="29" cy="29" r="24"/><circle class="ucp-ring-fg" cx="29" cy="29" r="24" stroke-dasharray="151" stroke-dashoffset="95"/></svg>
+                <div class="ucp-ring-cap">8 min</div>
+              </div>
+              <div><div class="status-eta">Arriving by 8:08 AM</div><div class="status-eta-sub">Inside your reserved 8:00–8:15 window</div></div>
+            </div>
+            <div class="map-strip"><div class="map-route"></div></div>
+            <div class="driver-row">
+              <div class="driver-avatar">VK</div>
+              <div><div class="driver-name">Vikram K.</div><div class="driver-car">White Dzire · DL 8C AF 4471</div></div>
+              <div class="driver-rating">★ 4.9</div>
+            </div>
+          </div>
+          <div class="dash-actions">
+            <button class="ucp-btn-ghost" onclick="ucpGoto(3)">Reschedule</button>
+            <button class="ucp-btn-ghost">Skip today</button>
+          </div>
+          <div class="week-card">
+            <div class="week-title">This week</div>
+            <div class="week-row">
+              <div class="week-day"><div class="week-dot done">✓</div><span class="lab">Mon</span></div>
+              <div class="week-day"><div class="week-dot done">✓</div><span class="lab">Tue</span></div>
+              <div class="week-day"><div class="week-dot today">●</div><span class="lab">Wed</span></div>
+              <div class="week-day"><div class="week-dot pending">·</div><span class="lab">Thu</span></div>
+              <div class="week-day"><div class="week-dot pending">·</div><span class="lab">Fri</span></div>
+            </div>
+          </div>
+          <div class="guarantee-strip">
+            <span>🛡️</span>
+            <div class="gtext"><b>Reliability guarantee:</b> we'll never change this route or window with less than 7 days' notice — and we'll credit your account if we do.</div>
+          </div>
+        </div>
+      </div>
+      <!-- SCREEN 4: RESCHEDULE -->
+      <div class="ucp-screen" data-screen="3">
+        <div class="ucp-statusbar"><span>7:41</span><div class="right-icons">●●●</div></div>
+        <div class="resched-pad">
+          <div class="setup-header" style="margin:0 -18px 0;">
+            <div class="setup-back" onclick="ucpGoto(2)">← Back</div>
+            <h3>Reschedule today's ride</h3>
+            <p>Free until the evening before · same-day changes carry a small fee</p>
+          </div>
+          <div class="resched-current">
+            <div class="ucp-ring-wrap small">
+              <svg viewBox="0 0 58 58"><circle class="ucp-ring-bg" cx="29" cy="29" r="24"/><circle class="ucp-ring-fg" cx="29" cy="29" r="24" stroke-dasharray="151" stroke-dashoffset="38"/></svg>
+            </div>
+            <div><div class="lbl">Current window</div><div class="val">8:00 – 8:15 AM</div></div>
+          </div>
+          <div class="field-label">Choose a new same-day window</div>
+          <div class="slot-grid">
+            <div class="slot locked">7:00 – 7:15 <br/><span style="font-size:9.5px;font-weight:600;">already passed</span></div>
+            <div class="slot sel">8:30 – 8:45 <br/><span style="font-size:9.5px;font-weight:600;">+ ₹40 same-day fee</span></div>
+            <div class="slot">9:00 – 9:15 <br/><span style="font-size:9.5px;font-weight:600;">+ ₹40 same-day fee</span></div>
+            <div class="slot">Skip today <br/><span style="font-size:9.5px;font-weight:600;">no charge</span></div>
+          </div>
+          <div class="notice-box">
+            <span>✅</span>
+            <div class="ntext">Changes made <b>before 9 PM the previous evening</b> are always free. This is a same-day change, so the small fee applies — shown upfront, never hidden.</div>
+          </div>
+          <button class="ucp-btn-primary" onclick="ucpGoto(2)">Confirm new window</button>
+        </div>
+      </div>
+      <div class="ucp-tabbar">
+        <div class="ucp-tab on" id="tabicon0"><span>🏠</span><span class="dotix"></span></div>
+        <div class="ucp-tab" id="tabicon1"><span>⚙️</span><span class="dotix"></span></div>
+        <div class="ucp-tab" id="tabicon2"><span>📍</span><span class="dotix"></span></div>
+        <div class="ucp-tab" id="tabicon3"><span>↻</span><span class="dotix"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ucp-caption">Tap a step above the phone to jump between screens — Discover → Set Up → Active Pass → Reschedule.</div>
+</div>
+<script>
+(function(){
+  const steps = [
+    { label: "Discover", num: 1 },
+    { label: "Set Up Pass", num: 2 },
+    { label: "Active Pass", num: 3 },
+    { label: "Reschedule", num: 4 },
+  ];
+  const stepper = document.getElementById('ucpStepper');
+  steps.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'ucp-step-btn' + (i === 0 ? ' active' : '');
+    b.innerHTML = '<span class="num">' + s.num + '</span>' + s.label;
+    b.onclick = () => window.ucpGoto(i);
+    b.id = 'ucpStepBtn' + i;
+    stepper.appendChild(b);
+  });
+  window.ucpGoto = function(idx) {
+    document.querySelectorAll('.ucp-screen').forEach(el => {
+      el.classList.toggle('active', el.getAttribute('data-screen') === String(idx));
+    });
+    document.querySelectorAll('.ucp-step-btn').forEach((el, i) => {
+      el.classList.toggle('active', i === idx);
+    });
+    for (let i = 0; i < 4; i++) {
+      const t = document.getElementById('tabicon' + i);
+      if (t) t.classList.toggle('on', i === idx);
+    }
+  };
+})();
+</script>
+</body>
+</html>
